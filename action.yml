@@ -7,10 +7,18 @@ inputs:
   message:
     description: Commit message.
     default: "chore: automated update"
+outputs:
+  committed:
+    description: "\"true\" if the command changed files and they were committed and pushed, \"false\" if nothing changed."
+    value: ${{ steps.run.outputs.committed }}
+  sha:
+    description: The commit that was pushed, or empty if nothing changed.
+    value: ${{ steps.run.outputs.sha }}
 runs:
   using: composite
   steps:
-    - shell: bash
+    - id: run
+      shell: bash
       # Inputs go through env, not inline, so they cannot inject into this script.
       env:
         COMMAND: ${{ inputs.command }}

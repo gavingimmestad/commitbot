@@ -11,6 +11,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash test.sh
       - name: Smoke-test the action (no change, so no commit)
+        id: smoke
         uses: ./
         with:
           command: "true"
+      - name: It reports that nothing was committed
+        run: test "${{ steps.smoke.outputs.committed }}" = false

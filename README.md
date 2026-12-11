@@ -31,7 +31,23 @@ jobs:
 | `command` | yes | |
 | `message` | no | `chore: automated update` |
 
+| Output | Value |
+|--------|-------|
+| `committed` | `true` if the command changed files and they were committed and pushed, `false` if nothing changed |
+| `sha` | the commit that was pushed, or empty if nothing changed |
+
 Commits are authored by `github-actions[bot]`.
+
+Later steps can act on what happened:
+
+```yaml
+      - id: bot
+        uses: gavingimmestad/commitbot@main
+        with:
+          command: python scripts/refresh.py
+      - if: steps.bot.outputs.committed == 'true'
+        run: echo "pushed ${{ steps.bot.outputs.sha }}"
+```
 
 ## Use it locally
 
@@ -44,8 +60,11 @@ Run it inside any git repository. Local commits use your own git identity.
 ## Good to know
 
 - It refuses to run on a dirty working tree, so it never commits unrelated work.
-- It needs a checked-out branch. Pull request checkouts are detached and will fail to push.
-- If the branch moved while the command ran, the push fails and the next run retries.
+- It needs a checked-out branch. Pull request checkouts are detached, so a run there that
+  changes files fails with a clear message. One that changes nothing still passes.
+- If the branch moved while the command ran, it replays its commit on top and pushes
+  again, up to three tries. If the other changes conflict with its own, it stops and
+  fails rather than guess.
 - Pushes made with `GITHUB_TOKEN` do not trigger other workflows.
 - GitHub disables scheduled workflows in public repositories after 60 days without activity.
 - Please follow GitHub's [Acceptable Use Policies](https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies).
