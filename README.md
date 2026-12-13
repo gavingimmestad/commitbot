@@ -30,11 +30,13 @@ jobs:
 |-------|----------|---------|
 | `command` | yes | |
 | `message` | no | `chore: automated update` |
+| `dry-run` | no | `false`. Set `true` to run the command and report what changed, without committing or pushing |
 
 | Output | Value |
 |--------|-------|
 | `committed` | `true` if the command changed files and they were committed and pushed, `false` if nothing changed |
 | `sha` | the commit that was pushed, or empty if nothing changed |
+| `files` | how many files the command changed, `0` if none (also set on a dry run) |
 
 Commits are authored by `github-actions[bot]`.
 
@@ -57,6 +59,27 @@ bash /path/to/commitbot.sh "python scripts/refresh.py" "data: daily refresh"
 
 Run it inside any git repository. Local commits use your own git identity,
 so `user.name` and `user.email` must be set.
+
+To see what it would commit first, without committing or pushing:
+
+```sh
+COMMITBOT_DRY_RUN=true bash /path/to/commitbot.sh "python scripts/refresh.py"
+```
+
+It prints a diffstat and leaves the changes in your working tree to look at.
+
+A dry run also suits pull requests, where pushing is usually off limits: the
+`files` output says whether the refresh would change anything.
+
+```yaml
+      - id: preview
+        uses: gavingimmestad/commitbot@main
+        with:
+          command: python scripts/refresh.py
+          dry-run: true
+      - if: steps.preview.outputs.files != '0'
+        run: echo "the refresh would change ${{ steps.preview.outputs.files }} file(s)"
+```
 
 ## Good to know
 
