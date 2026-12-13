@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Run a command, then commit and push whatever it changed.
 # Usage: commitbot.sh "<command>" ["<commit message>"]
+# Set COMMITBOT_DRY_RUN=true to see what would be committed without committing or pushing.
 set -euo pipefail
 
 command=${1:?usage: commitbot.sh "<command>" ["<commit message>"]}
 message=${2:-"chore: automated update"}
+dry_run=${COMMITBOT_DRY_RUN:-false}
 
 die() { echo "commitbot: $1" >&2; exit 1; }
 # Tells later workflow steps what happened. GITHUB_OUTPUT only exists inside Actions.
@@ -30,6 +32,17 @@ bash -euo pipefail -c "$command"
 git add -A
 if git diff --cached --quiet; then
   echo "commitbot: nothing changed"
+  output committed=false
+  output files=0
+  exit 0
+fi
+files=$(git diff --cached --name-only | wc -l | tr -d ' ')
+output "files=$files"
+
+if [ "$dry_run" = true ] || [ "$dry_run" = 1 ]; then
+  git diff --cached --stat
+  git reset -q
+  echo "commitbot: dry run, $files file(s) would be committed; the changes are left in the working tree"
   output committed=false
   exit 0
 fi

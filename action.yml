@@ -7,6 +7,9 @@ inputs:
   message:
     description: Commit message.
     default: "chore: automated update"
+  dry-run:
+    description: "\"true\" to run the command and report what changed without committing or pushing."
+    default: "false"
 outputs:
   committed:
     description: "\"true\" if the command changed files and they were committed and pushed, \"false\" if nothing changed."
@@ -14,6 +17,9 @@ outputs:
   sha:
     description: The commit that was pushed, or empty if nothing changed.
     value: ${{ steps.run.outputs.sha }}
+  files:
+    description: How many files the command changed (0 if none).
+    value: ${{ steps.run.outputs.files }}
 runs:
   using: composite
   steps:
@@ -23,6 +29,7 @@ runs:
       env:
         COMMAND: ${{ inputs.command }}
         MESSAGE: ${{ inputs.message }}
+        COMMITBOT_DRY_RUN: ${{ inputs.dry-run }}
         GIT_AUTHOR_NAME: github-actions[bot]
         GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         GIT_COMMITTER_NAME: github-actions[bot]

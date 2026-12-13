@@ -71,9 +71,20 @@ export GITHUB_OUTPUT="$tmp/outputs"
 bash "$bot" "echo d > d.txt"
 grep -qx committed=true "$GITHUB_OUTPUT" || fail "a commit is reported"
 grep -qx "sha=$(git rev-parse HEAD)" "$GITHUB_OUTPUT" || fail "the pushed commit is reported"
+grep -qx files=1 "$GITHUB_OUTPUT" || fail "the changed files are counted"
 : > "$GITHUB_OUTPUT"
 bash "$bot" "echo d > d.txt"
 grep -qx committed=false "$GITHUB_OUTPUT" || fail "no change is reported"
+grep -qx files=0 "$GITHUB_OUTPUT" || fail "no change counts no files"
+
+: > "$GITHUB_OUTPUT"
+before=$(pushed)
+COMMITBOT_DRY_RUN=true bash "$bot" "echo e > e.txt; echo f > f.txt"
+grep -qx committed=false "$GITHUB_OUTPUT" || fail "a dry run commits nothing"
+grep -qx files=2 "$GITHUB_OUTPUT" || fail "a dry run counts the files"
+[ "$(pushed)" = "$before" ] || fail "a dry run pushes nothing"
+[ "$(git status --porcelain | wc -l | tr -d ' ')" = 2 ] || fail "a dry run leaves the changes in place, unstaged"
+[ -z "$(git diff --cached --name-only)" ] || fail "a dry run leaves nothing staged"
 unset GITHUB_OUTPUT
 
 echo "all tests passed"
